@@ -1,3 +1,4 @@
+import { GroveCapture } from './GroveCapture';
 import { GroveTool } from './GroveTools';
 import { useLocation } from 'react-router-dom';
 import './grove.css';
@@ -76,6 +77,7 @@ function MainLayoutContent() {
           }}
           className={'appflowy-layout appflowy-scroll-container flex h-full transform flex-col bg-background-primary'}
         >
+          <GroveCapture />
           {tool ? <GroveTool route={tool}/> : <>
           <HeaderMenuOffset.Provider value={rightOffset}>
             <AppHeader

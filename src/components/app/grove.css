@@ -7,3 +7,13 @@
 .grove-navigation span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .grove-tool {width:100%;height:100%;overflow:auto;flex:1}
 .appflowy-layout {--primary:#37704e}
+.grove-countdown {margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums;color:#43805b}
+.grove-countdown[data-phase="short"],.grove-countdown[data-phase="long"] {color:#b0721a}
+.grove-navigation kbd {margin-left:auto;font-size:11px;opacity:.55;font-family:inherit}
+.grove-capture {margin:14vh auto auto;width:min(440px,92vw);padding:16px;border-radius:14px;border:1px solid var(--border-primary);background:var(--background-primary,#fff);color:inherit}
+.grove-capture::backdrop {background:rgba(0,0,0,.3)}
+.grove-capture input {width:100%;padding:9px 11px;border:1px solid var(--border-primary);border-radius:8px;background:transparent;font-size:16px}
+.grove-capture p {font-size:13px;opacity:.75;margin:8px 2px}
+.grove-capture div {display:flex;justify-content:flex-end;gap:8px}
+.grove-capture button {padding:6px 14px;border-radius:7px;font-size:14px}
+.grove-capture button[type=submit] {background:#37704e;color:#fff}
