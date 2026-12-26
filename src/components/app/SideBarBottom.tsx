@@ -7,6 +7,7 @@ import { ReactComponent as TemplateIcon } from '@/assets/icons/template.svg';
 import { useIsOfficialHosted } from '@/components/app/hooks/useServerInfo';
 import { QuickNote } from '@/components/quick-note';
 
+
 function SideBarBottom() {
   const { t } = useTranslation();
   const navigate = useNavigate();

@@ -5,24 +5,21 @@ import { useReorderColumnDispatch } from '@/application/database-yjs/dispatch';
 import { useAIEnabled } from '@/components/app/app.hooks';
 import RowNewProperty from '@/components/database/components/database-row/RowNewProperty';
 import RowProperty from '@/components/database/components/database-row/RowProperty';
-import RowSwitchFieldsHidden from '@/components/database/components/database-row/RowSwitchFieldsHidden';
 import { DragContext, useDragContextValue } from '@/components/database/components/drag-and-drop/useDragContext';
 import { getScrollParent } from '@/components/global-comment/utils';
 import { cn } from '@/lib/utils';
 
 export function DatabaseRowProperties({ rowId, templateStyle = false }: { rowId: string; templateStyle?: boolean }) {
   const primaryFieldId = usePrimaryFieldId();
-  const [isFilterHidden, setIsFilterHidden] = useState(true);
   const [activePropertyId, setActivePropertyId] = useState<string | null>(null);
   const aiEnabled = useAIEnabled();
 
-  const { properties, hiddenProperties } = usePropertiesSelector(isFilterHidden);
+  // Grove: as in Notion, a page lists every property. A view's hidden columns
+  // apply to the view's table or cards, not to the page.
+  const { properties } = usePropertiesSelector(false);
   const fields = useMemo(() => {
     return properties.filter((column) => column.id !== primaryFieldId && (aiEnabled || !isAIFieldType(column.type)));
   }, [aiEnabled, properties, primaryFieldId]);
-  const visibleHiddenProperties = useMemo(() => {
-    return hiddenProperties.filter((column) => aiEnabled || !isAIFieldType(column.type));
-  }, [aiEnabled, hiddenProperties]);
   const readOnly = useReadOnly();
 
   const dragData = useMemo(() => {
@@ -98,14 +95,6 @@ export function DatabaseRowProperties({ rowId, templateStyle = false }: { rowId:
         })}
         {!readOnly && (
           <>
-            <RowSwitchFieldsHidden
-              hideCount={visibleHiddenProperties.length}
-              isFilterHidden={isFilterHidden}
-              templateStyle={templateStyle}
-              onToggleSwitchFieldsHidden={() => {
-                setIsFilterHidden((prev) => !prev);
-              }}
-            />
             <RowNewProperty setActivePropertyId={setActivePropertyId} templateStyle={templateStyle} />
           </>
         )}

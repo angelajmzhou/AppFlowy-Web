@@ -1,3 +1,4 @@
+import { GroveNavigation } from './GroveTools';
 import React, { lazy, Suspense } from 'react';
 
 import { Role, UIVariant } from '@/application/types';
@@ -63,6 +64,7 @@ function SideBar({ drawerWidth, drawerOpened, toggleOpenDrawer, onResizeDrawerWi
           )}
         </div>
 
+        <GroveNavigation />
         <Outline width={drawerWidth} />
 
         {/* Local boundary: without it the first mount of this lazy chunk suspends

@@ -1,3 +1,6 @@
+import { GroveTool } from './GroveTools';
+import { useLocation } from 'react-router-dom';
+import './grove.css';
 import { useContext, useMemo } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +27,8 @@ import { INLINE_COMMENT_DRAWER_WIDTH, useInlineCommentPanel } from '@/components
 import { InlineCommentSidebar } from '@/components/inline-comment/InlineCommentSidebar';
 
 function MainLayoutContent() {
+  const {hash} = useLocation();
+  const tool = hash.startsWith('#grove/') ? hash.slice(7) : '';
   const { drawerOpened, drawerWidth, setDrawerWidth, toggleOpenDrawer } = useOutlineDrawer();
   const aiChatContext = useAIChatContextOptional();
   const chatViewDrawerOpen = aiChatContext?.drawerOpen ?? false;
@@ -71,6 +76,7 @@ function MainLayoutContent() {
           }}
           className={'appflowy-layout appflowy-scroll-container flex h-full transform flex-col bg-background-primary'}
         >
+          {tool ? <GroveTool route={tool}/> : <>
           <HeaderMenuOffset.Provider value={rightOffset}>
             <AppHeader
               onOpenDrawer={() => {
@@ -103,6 +109,7 @@ function MainLayoutContent() {
           <ErrorBoundary FallbackComponent={SomethingError} resetKeys={[viewId]}>
             {main}
           </ErrorBoundary>
+          </>}
         </AFScroller>
         <SideBar
           onResizeDrawerWidth={setDrawerWidth}
