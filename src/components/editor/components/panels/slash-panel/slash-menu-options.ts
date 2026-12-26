@@ -12,6 +12,8 @@ export interface SlashMenuOptionBase {
   label: string;
   keywords: string[];
   aliases?: string[];
+  /** Highlight this option when the search is exactly this, even if others match too. */
+  exactQuery?: string;
   shortcut?: string;
   disabled?: boolean;
   group: SlashMenuGroupKey;

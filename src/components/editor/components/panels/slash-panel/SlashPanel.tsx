@@ -1821,7 +1821,7 @@ export function SlashPanel({
         label: t('document.plugins.mathEquation.inline'),
         key: 'inlineMath', icon: <FormulaIcon />, group: SlashMenuGroupKey.Inline,
         keywords: ['inline', 'math', 'equation', 'formula', 'tex', 'latex'], shortcut: '$...$',
-        aliases: ['eqn'],
+        aliases: ['eq', 'eqn', 'inlineeq'], exactQuery: 'eq',
         onClick: () => {
           if (!editor.selection) return;
           const rect = ReactEditor.toDOMRange(editor, editor.selection).getBoundingClientRect();
@@ -1838,7 +1838,7 @@ export function SlashPanel({
         icon: <FormulaIcon />,
         group: SlashMenuGroupKey.AdvancedBlocks,
         keywords: ['math', 'equation', 'formula', 'tex', 'latex', 'katex'],
-        aliases: ['math equation', 'me', 'blk', 'be', 'eqn'],
+        aliases: ['math equation', 'me', 'blk', 'be', 'eqn', 'blockeq'],
         shortcut: '$$',
         onClick: () => {
           turnInto(BlockType.EquationBlock, {});
@@ -2050,12 +2050,16 @@ export function SlashPanel({
   useEffect(() => {
     if (!open) return;
 
+    const query = searchText?.trim().toLowerCase();
+    const exact = query ? orderedOptions.find((option) => option.exactQuery === query) : undefined;
+
     setSelectedOption((current) => {
+      if (exact) return exact.key;
       if (orderedOptions.length === 0) return null;
       if (current && orderedOptions.some((option) => option.key === current)) return current;
       return orderedOptions[0].key;
     });
-  }, [open, orderedOptions]);
+  }, [open, orderedOptions, searchText]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

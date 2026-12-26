@@ -154,6 +154,26 @@ describe('slash database view admission', () => {
     mockLoadCatalog.mockResolvedValue([SOURCE_DATABASE]);
   });
 
+  it('highlights the inline equation for /eq, even after the block equation was highlighted', () => {
+    const highlighted = (key: string) => screen.getByTestId(`slash-menu-${key}`).className.split(' ').includes('bg-fill-content-hover');
+
+    mockSearch = 'e';
+    const { rerender } = render(<SlashPanel setEmojiPosition={jest.fn()} />);
+
+    fireEvent.keyDown(mockEditorDom, { key: 'ArrowDown' });
+    mockSearch = 'eq';
+    rerender(<SlashPanel setEmojiPosition={jest.fn()} />);
+    expect(highlighted('inlineMath')).toBe(true);
+    expect(highlighted('math')).toBe(false);
+  });
+
+  it('offers only the block equation for /blockeq', () => {
+    mockSearch = 'blockeq';
+    render(<SlashPanel setEmojiPosition={jest.fn()} />);
+    expect(screen.getByTestId('slash-menu-math')).toBeTruthy();
+    expect(screen.queryByTestId('slash-menu-inlineMath')).toBeNull();
+  });
+
   it('does not request creation status for a search containing only ordinary blocks', () => {
     mockSearch = 'heading';
     render(<SlashPanel setEmojiPosition={jest.fn()} />);
