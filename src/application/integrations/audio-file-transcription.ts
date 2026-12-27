@@ -8,6 +8,7 @@ import {
   uploadMeetingAudio,
 } from '@/application/services/js-services/http/meeting-api';
 import { WorkspaceUsageAndLimit } from '@/application/types';
+import { GROVE_MEETINGS_ENABLED } from '@/application/integrations/meeting-start';
 import { getWorkspacePlanPolicy } from '@/application/workspace-plan-policy';
 
 import {
@@ -23,6 +24,9 @@ import {
 } from './transcription-result';
 import { acquireTranscription, hasActiveTranscription, releaseTranscription } from './transcription-session';
 import { isTranscriptionLimitError, transcriptionUsage } from './transcription-usage';
+
+// Transcribing on Grove's own server can take most of an hour.
+const MAX_POLLS = GROVE_MEETINGS_ENABLED ? 2400 : 120;
 
 export type AudioTranscriptionSource = File | { url: string };
 export type AudioTranscriptionStage = 'idle' | 'checking' | 'uploading' | 'analyzing';
@@ -142,7 +146,7 @@ export class AudioFileTranscription {
 
   private async fetchResult(id: string, signal: AbortSignal): Promise<AudioTranscriptResult> {
     try {
-      for (let attempt = 0; attempt < 120; attempt++) {
+      for (let attempt = 0; attempt < MAX_POLLS; attempt++) {
         checkCancelled(signal);
         const transcript = await getMeetingTranscript(this.workspaceId, id, signal);
 
@@ -170,7 +174,7 @@ export class AudioFileTranscription {
 
         if (transcript.status !== 'queued' && transcript.status !== 'processing')
           throw new AudioTranscriptionError('resultFailed');
-        if (attempt < 119) await waitForPoll(signal);
+        if (attempt < MAX_POLLS - 1) await waitForPoll(signal);
       }
 
       throw new AudioTranscriptionError('resultFailed');

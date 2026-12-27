@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Element, Node } from 'slate';
 import { useReadOnly, useSlateStatic } from 'slate-react';
 
-import { WEB_LIVE_MEETINGS_ENABLED } from '@/application/integrations/meeting-start';
+import { GROVE_MEETINGS_ENABLED, WEB_LIVE_MEETINGS_ENABLED } from '@/application/integrations/meeting-start';
 import { YjsEditor } from '@/application/slate-yjs';
 import { CustomEditor } from '@/application/slate-yjs/command';
 import { BlockType } from '@/application/types';
@@ -40,6 +40,7 @@ import { AIMeetingLanguageBanner } from './AIMeetingLanguageBanner';
 import { AIMeetingMoreMenu } from './AIMeetingMoreMenu';
 import { AIMeetingRecording } from './AIMeetingRecording';
 import { AIMeetingSummaryErrorBanner } from './AIMeetingSummaryErrorBanner';
+import { GroveRecorder } from './GroveRecorder';
 import { RegenerateMenu } from './RegenerateMenu';
 import { useAIMeetingClipboard } from './useAIMeetingClipboard';
 import { useAIMeetingImport } from './useAIMeetingImport';
@@ -510,6 +511,15 @@ export const AIMeetingBlock = memo(
                 onRetry={() => { void regenerate.handleRegenerateSummary(); }}
                 onDismiss={regenerate.dismissSummaryError}
                 dismissLabel={t('document.aiMeeting.regenerate.dismissError', { defaultValue: 'Dismiss summary error' })}
+              />
+            )}
+            {GROVE_MEETINGS_ENABLED && !readOnly && workspaceId && (
+              <GroveRecorder
+                key={node.blockId}
+                workspaceId={workspaceId}
+                blockId={node.blockId}
+                canStart={isEmptyMeeting && !importer.busy && importer.available}
+                onRecorded={(file) => void importer.importSource(file)}
               />
             )}
             <AIMeetingImportActions

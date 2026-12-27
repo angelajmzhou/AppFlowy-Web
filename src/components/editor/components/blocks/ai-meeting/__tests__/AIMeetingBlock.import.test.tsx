@@ -17,6 +17,12 @@ const mockT = (key: string, options?: Record<string, unknown>) => {
 
 let mockMeetingEnabled: boolean | undefined = true;
 
+// These cover AppFlowy's own server flags, which Grove's switch overrides.
+jest.mock('@/application/integrations/meeting-start', () => ({
+  ...jest.requireActual('@/application/integrations/meeting-start'),
+  GROVE_MEETINGS_ENABLED: false,
+}));
+
 jest.mock('@/components/app/hooks/useServerInfo', () => ({
   ...jest.requireActual('@/components/app/hooks/useServerInfo'),
   useServerInfoState: () => ({ info: { enable_meeting: mockMeetingEnabled } }),

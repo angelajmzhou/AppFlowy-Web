@@ -9,6 +9,7 @@ import { traverseBlock } from '@/application/slate-yjs/utils/convert';
 import { getBlock } from '@/application/slate-yjs/utils/yjs';
 import { AIMeetingBlockData, BlockType } from '@/application/types';
 import { notify } from '@/components/_shared/notify';
+import { GROVE_MEETINGS_ENABLED } from '@/application/integrations/meeting-start';
 import { useAIEnabled } from '@/components/app/app.hooks';
 import { WriterRequest } from '@/components/chat/request/writer-request';
 import { AIAssistantType } from '@/components/chat/types/writer';
@@ -54,7 +55,7 @@ export function useAIMeetingRegenerate({
   const slateReadOnly = useReadOnly();
   const readOnly = slateReadOnly || Boolean(editor.isElementReadOnly?.(node as Element));
   const { workspaceId, viewId, requestInstance } = useEditorContext();
-  const isAIEnabled = useAIEnabled();
+  const isAIEnabled = useAIEnabled() || GROVE_MEETINGS_ENABLED;
   const canGenerate = isAIEnabled && meetingEnabled;
   const data = node.data ?? ({} as AIMeetingBlockData);
 

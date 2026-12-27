@@ -4,6 +4,7 @@ import { WorkspaceUsageAndLimit } from '@/application/types';
 import { AudioFileTranscription } from '../audio-file-transcription';
 import { AudioTranscriptionError, readMediaDuration } from '../transcription-media';
 
+jest.mock('@/application/integrations/meeting-start', () => ({ GROVE_MEETINGS_ENABLED: false }));
 jest.mock('@/application/services/js-services/http/meeting-api', () => ({
   getMeetingUsage: jest.fn(), uploadMeetingAudio: jest.fn(), submitMeetingTranscript: jest.fn(),
   getMeetingTranscript: jest.fn(), getMeetingParagraphs: jest.fn(), deleteMeetingTranscript: jest.fn(),

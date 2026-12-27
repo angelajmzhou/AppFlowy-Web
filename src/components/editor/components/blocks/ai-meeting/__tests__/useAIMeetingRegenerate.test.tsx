@@ -22,6 +22,12 @@ const mockFetch = jest.fn();
 const docs: Y.Doc[] = [];
 const mockT = (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key;
 
+// These cover AppFlowy's own server flags, which Grove's switch overrides.
+jest.mock('@/application/integrations/meeting-start', () => ({
+  ...jest.requireActual('@/application/integrations/meeting-start'),
+  GROVE_MEETINGS_ENABLED: false,
+}));
+
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockT }) }));
 jest.mock('slate-react', () => ({ useSlateStatic: () => mockEditor, useReadOnly: () => mockReadOnly }));
 jest.mock('@/components/app/app.hooks', () => ({ useAIEnabled: () => mockAIEnabled }));

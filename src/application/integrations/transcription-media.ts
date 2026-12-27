@@ -108,6 +108,7 @@ export function readMediaDuration(file: File, signal: AbortSignal): Promise<numb
       signal.removeEventListener('abort', abort);
       media.onloadedmetadata = null;
       media.onerror = null;
+      media.ondurationchange = null;
       media.removeAttribute('src');
       media.load();
       URL.revokeObjectURL(url);
@@ -129,6 +130,21 @@ export function readMediaDuration(file: File, signal: AbortSignal): Promise<numb
     media.onloadedmetadata = () => {
       const duration = media.duration;
 
+      // Browser recordings carry no length until the player has seeked to the end.
+      if (duration === Infinity && file.type.includes('webm')) {
+        media.onloadedmetadata = null;
+        media.ondurationchange = () => {
+          if (Number.isFinite(media.duration)) done(media.duration);
+        };
+
+        media.currentTime = Number.MAX_SAFE_INTEGER;
+        return;
+      }
+
+      done(duration);
+    };
+
+    const done = (duration: number) => {
       if (!Number.isFinite(duration) || duration <= 0) {
         fail();
         return;

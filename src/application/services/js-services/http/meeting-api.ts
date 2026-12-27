@@ -156,3 +156,10 @@ export function reportMeetingDuration(workspaceId: string, seconds: number) {
     )
   );
 }
+
+/** Grove only: wakes the transcribing machine and holds it awake for a few minutes. */
+export function keepTranscriberAwake(workspaceId: string) {
+  return executeAPIRequest<{ awake: boolean }>(() =>
+    getAxios()?.post(`${meetingPath(workspaceId)}/keep-awake`, {}, { timeout: 30_000 })
+  );
+}
