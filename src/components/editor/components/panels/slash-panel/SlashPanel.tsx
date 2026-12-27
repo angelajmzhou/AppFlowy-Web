@@ -1904,6 +1904,19 @@ export function SlashPanel({
         },
       },
       {
+        label: 'LaTeX document',
+        key: 'latex',
+        icon: <CodeIcon />,
+        group: SlashMenuGroupKey.AdvancedBlocks,
+        keywords: ['latex', 'tex', 'pdf', 'cv', 'resume'],
+        onClick: () => {
+          turnInto(BlockType.CodeBlock, {
+            language: 'latex',
+            latex_display_mode: 'split',
+          } as CodeBlockData);
+        },
+      },
+      {
         label: t('document.slashMenu.name.mermaid', { defaultValue: 'Mermaid' }),
         key: 'mermaid',
         icon: <CodeIcon />,

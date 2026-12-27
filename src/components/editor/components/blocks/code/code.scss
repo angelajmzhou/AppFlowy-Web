@@ -488,3 +488,64 @@
 .code-menu-display .code-menu-row[aria-checked='true'] {
   background: rgba(255, 255, 255, 0.16);
 }
+
+// LaTeX documents: source beside the PDF, stacked when the page is narrow.
+.code-block .code-block-surface {
+  container: code-surface / inline-size;
+}
+.latex-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  // The block's hover toolbar sits over the top right corner.
+  padding: 0 124px 4px 16px;
+  font-size: 13px;
+  button {
+    border-radius: 6px;
+    padding: 3px 10px;
+  }
+  button:hover:not(:disabled),
+  button[aria-pressed='true'] {
+    background: var(--fill-content-hover);
+  }
+  .latex-compile {
+    margin-left: auto;
+  }
+}
+.latex-output:empty {
+  display: none;
+}
+.latex-output {
+  min-width: 0;
+  height: min(70vh, 760px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.latex-split pre.code-block-source:not(.code-source-hidden) {
+  max-height: min(70vh, 760px);
+  overflow-y: auto;
+}
+.latex-split .latex-output {
+  margin-top: 12px;
+}
+@container code-surface (min-width: 680px) {
+  .latex-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .latex-split .latex-output {
+    margin-top: 0;
+  }
+}
+.latex-error {
+  white-space: pre-wrap;
+  overflow: auto;
+  flex: none;
+  max-height: 45%;
+  font-size: 12px;
+  color: var(--text-error, #b3261e);
+}

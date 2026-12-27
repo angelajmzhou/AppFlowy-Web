@@ -22,6 +22,7 @@ import './code.scss';
 
 const MermaidPreview = lazy(() => import('./MermaidPreview'));
 const CodeAI = lazy(() => import('./CodeAI'));
+const LatexPanel = lazy(() => import('./LatexPanel'));
 
 const menuOrigins: Partial<Record<CodeMenuView, { anchorOrigin: PopoverOrigin; transformOrigin: PopoverOrigin }>> = {
   language: {
@@ -48,6 +49,10 @@ export const CodeBlock = forwardRef<HTMLDivElement, EditorElementProps<CodeNode>
     const showCaption = (node.data.caption !== null && node.data.caption !== undefined) || action?.action === 'caption';
     const isMermaid = language === 'mermaid';
     const mode = node.data.mermaid_display_mode ?? 'split';
+    // A block made by /latex, or any LaTeX code that is a whole document.
+    const isLatex =
+      language === 'latex' && (!!node.data.latex_display_mode || /\\documentclass/.test(Node.string(node)));
+    const latexMode = node.data.latex_display_mode ?? 'split';
     const isAI = action && !['caption', 'expand'].includes(action.action);
     const selected = selectedBlockIds?.includes(node.blockId);
 
@@ -90,7 +95,12 @@ export const CodeBlock = forwardRef<HTMLDivElement, EditorElementProps<CodeNode>
               {codeLanguageLabel(language)}
             </button>
           </div>
-          <div className='code-block-body'>
+          {isLatex && (
+            <Suspense>
+              <LatexPanel node={node} readOnly={readOnly} />
+            </Suspense>
+          )}
+          <div className={`code-block-body ${isLatex && latexMode === 'split' ? 'latex-split' : ''}`}>
             <pre
               spellCheck={false}
               onMouseDown={(event) => {
@@ -121,8 +131,8 @@ export const CodeBlock = forwardRef<HTMLDivElement, EditorElementProps<CodeNode>
                   focus: pointAt(editor, path, end < 0 ? text.length : end),
                 });
               }}
-              className={`code-block-source appflowy-scroller ${node.data.wrap_code === true ? 'is-wrapped' : ''} ${
-                isMermaid && mode === 'preview' ? 'code-source-hidden' : ''
+              className={`code-block-source appflowy-scroller ${node.data.wrap_code === true || isLatex ? 'is-wrapped' : ''} ${
+                (isMermaid && mode === 'preview') || (isLatex && latexMode === 'preview') ? 'code-source-hidden' : ''
               }`}
             >
               <code>
@@ -145,6 +155,8 @@ export const CodeBlock = forwardRef<HTMLDivElement, EditorElementProps<CodeNode>
                 />
               </Suspense>
             )}
+            {/* The PDF is drawn here by LatexPanel, beside the source. */}
+            {isLatex && <div contentEditable={false} className='latex-output' data-latex-output={node.blockId} />}
           </div>
           <CodeToolbar node={node} readOnly={readOnly} onOpen={openMenu} />
         </div>

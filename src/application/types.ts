@@ -112,6 +112,7 @@ export interface CodeBlockData extends BlockData {
   caption?: string | null;
   mermaid_display_mode?: 'code' | 'preview' | 'split' | null;
   wrap_code?: boolean;
+  latex_display_mode?: 'code' | 'preview' | 'split' | null;
 }
 
 export interface CalloutBlockData extends BlockData {
