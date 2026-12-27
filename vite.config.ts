@@ -216,7 +216,9 @@ export default defineConfig(async ({ command, mode }) => {
     plugins: [
       viteStaticCopy({ targets: ['cmaps', 'standard_fonts', 'wasm'].map((directory) => ({
         src: path.resolve(__dirname, `node_modules/pdfjs-dist/${directory}`), dest: 'pdfjs',
-      })) }),
+      })).concat({
+        src: path.resolve(__dirname, 'node_modules/@excalidraw/excalidraw/dist/prod/fonts'), dest: 'excalidraw',
+      }) }),
       react(),
       isDev ? namespaceRedirectPlugin(browserConfig.APPFLOWY_BASE_URL || undefined) : undefined,
       isDev ? linkPreviewApiPlugin(browserConfig.APPFLOWY_BASE_URL) : undefined,

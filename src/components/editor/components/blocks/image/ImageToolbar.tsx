@@ -10,7 +10,7 @@ import { Popover } from '@/components/_shared/popover';
 import { useAIEnabled } from '@/components/app/app.hooks';
 import { usePopoverContext } from '@/components/editor/components/block-popover/BlockPopoverContext';
 import { ImageBlockNode } from '@/components/editor/editor.type';
-import { useEditorLocalState } from '@/components/editor/EditorContext';
+import { useEditorContext, useEditorLocalState } from '@/components/editor/EditorContext';
 import { Button } from '@/components/ui/button';
 
 import { imageAction } from './image-actions';
@@ -26,6 +26,7 @@ export default function ImageToolbar({ node }: { node: ImageBlockNode }) {
   const ai = useAIEnabled();
   const { setSelectedBlockIds } = useEditorLocalState();
   const { openPopover } = usePopoverContext();
+  const { uploadFile } = useEditorContext();
   const { t } = useTranslation();
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [align, setAlign] = useState<HTMLElement | null>(null);
@@ -41,6 +42,12 @@ export default function ImageToolbar({ node }: { node: ImageBlockNode }) {
       label: t('document.plugins.pdf.replace'),
       visible: !readOnly,
       action: () => openPopover(node.blockId, BlockType.ImageBlock),
+    },
+    {
+      icon: 'draw',
+      label: t('web.imageBlock.drawing.action'),
+      visible: !readOnly && !!uploadFile && !node.data.pending_upload_id && !node.data.retry_local_url,
+      action: () => imageAction(editor, node.blockId, 'draw'),
     },
     {
       icon: 'fullscreen',

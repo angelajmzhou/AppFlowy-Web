@@ -4398,6 +4398,15 @@
         "right": "Resize image right",
         "top": "Resize image top",
         "bottom": "Resize image bottom"
+      },
+      "drawing": {
+        "name": "Drawing",
+        "action": "Draw on image",
+        "title": "Drawing",
+        "open": "Click to draw",
+        "discard": "Discard your changes to this drawing?",
+        "noPictures": "Pictures can't be added inside a drawing yet. Remove them to save.",
+        "loadFailed": "This image can't be loaded for drawing. Its host may block it; download it and upload it here instead."
       }
     },
     "audioBlock": {

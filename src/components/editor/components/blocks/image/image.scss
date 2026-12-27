@@ -90,7 +90,8 @@
   touch-action: none;
 }
 .image-content:hover .image-resize,
-.image-content:focus-within .image-resize {
+.image-content:focus-within .image-resize,
+.image-block[data-selected='true'] .image-resize {
   opacity: 1;
 }
 .image-resize span {
@@ -157,7 +158,8 @@
   }
 }
 @media (hover: none) {
-  .image-toolbar {
+  .image-toolbar,
+  .image-resize {
     opacity: 1;
   }
 }

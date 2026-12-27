@@ -184,6 +184,15 @@ export function ImageBlockMenu({
             >
               {t('button.download')}
             </ImageMenuRow>
+            {!readOnly && context.uploadFile && (
+              <ImageMenuRow
+                icon='draw'
+                disabled={!available || !!node.data.pending_upload_id || !!node.data.retry_local_url}
+                onClick={() => action('draw')}
+              >
+                {t('web.imageBlock.drawing.action')}
+              </ImageMenuRow>
+            )}
             {!readOnly && (
               <ImageMenuRow icon='link' onClick={() => action('link')}>
                 {t(node.data.link ? 'web.imageBlock.editLink' : 'web.imageBlock.embedLink')}

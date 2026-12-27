@@ -9,7 +9,7 @@ import { readErrorIdentity } from '@/application/errors/error-message';
 import { YjsEditor } from '@/application/slate-yjs';
 import { CustomEditor } from '@/application/slate-yjs/command';
 import { findSlateEntryByBlockId } from '@/application/slate-yjs/utils/editor';
-import { AlignType, BlockType } from '@/application/types';
+import { AlignType, BlockType, ImageType } from '@/application/types';
 import { getWorkspacePlanPolicy } from '@/application/workspace-plan-policy';
 import { ReactComponent as ErrorIcon } from '@/assets/icons/error.svg';
 import { GalleryPreview } from '@/components/_shared/gallery-preview';
@@ -27,6 +27,7 @@ import { PDFUploadLimitDialog } from '../pdf/PDFUploadLimitDialog';
 
 import { IMAGE_ACTION_EVENT, ImageAction } from './image-actions';
 import { imageName, isImageUploadLimit, isSupportedImage } from './image-data';
+import { currentDrawing, takeDrawingRequest } from './image-drawing';
 import { writableImage, retryImageUpload, uploadImageBlocks } from './image-upload';
 import {
   clearImageUploadError,
@@ -40,6 +41,7 @@ import ImageLinkPopover from './ImageLinkPopover';
 import ImageRender from './ImageRender';
 import './image.scss';
 
+const ImageDrawDialog = lazy(() => import('./ImageDrawDialog'));
 const MediaAssistant = lazy(() => import('../media/MediaAssistant'));
 
 export const ImageBlock = memo(
@@ -133,7 +135,18 @@ export const ImageBlock = memo(
       element?.addEventListener(IMAGE_ACTION_EVENT, listener);
       return () => element?.removeEventListener(IMAGE_ACTION_EVENT, listener);
     }, [editor, blockId, readOnly]);
-    useEffect(() => setAction(undefined), [dataUrl, readOnly]);
+    const actionTarget = useRef(`${dataUrl}|${readOnly}`);
+
+    // Compare rather than reset on mount, which would close an editor that opened with the block.
+    useEffect(() => {
+      const next = `${dataUrl}|${readOnly}`;
+
+      if (actionTarget.current !== next) setAction(undefined);
+      actionTarget.current = next;
+    }, [dataUrl, readOnly]);
+    useEffect(() => {
+      if (takeDrawingRequest(blockId)) setAction('draw');
+    }, [blockId]);
     useEffect(() => {
       if (!focusCaption || (!readOnly && typeof data.caption !== 'string')) return;
       if (!readOnly) captionRef.current?.focus();
@@ -143,7 +156,9 @@ export const ImageBlock = memo(
     const handleClick = useCallback(async () => {
       try {
         if (!hasImage && !isUploading && !needRetry) {
-          if (containerRef.current && !readOnly) {
+          if (data.drawing && !readOnly) {
+            setAction('draw');
+          } else if (containerRef.current && !readOnly) {
             openPopover(blockId, BlockType.ImageBlock, containerRef.current);
           }
 
@@ -154,7 +169,7 @@ export const ImageBlock = memo(
       } catch (e: any) {
         notify.error(e.message);
       }
-    }, [blockId, hasImage, isUploading, needRetry, openPopover, readOnly]);
+    }, [blockId, data.drawing, hasImage, isUploading, needRetry, openPopover, readOnly]);
 
     useEffect(() => {
       if (uploadJustSucceeded && dataUrl) {
@@ -321,10 +336,10 @@ export const ImageBlock = memo(
                 className='flex min-w-0 flex-1 items-center gap-2 text-left'
                 onClick={handleClick}
                 disabled={readOnly}
-                aria-label={t('document.plugins.image.addAnImageDesktop')}
+                aria-label={t(data.drawing ? 'web.imageBlock.drawing.open' : 'document.plugins.image.addAnImageDesktop')}
               >
-                <ImageIcon name='image' />
-                {t('document.plugins.image.addAnImageDesktop')}
+                <ImageIcon name={data.drawing ? 'draw' : 'image'} />
+                {t(data.drawing ? 'web.imageBlock.drawing.open' : 'document.plugins.image.addAnImageDesktop')}
               </button>
               {!readOnly && (
                 <Button
@@ -395,6 +410,34 @@ export const ImageBlock = memo(
               previewIndex={0}
               open
               onClose={() => setAction(undefined)}
+            />
+          </Suspense>
+        )}
+        {action === 'draw' && !readOnly && (
+          <Suspense>
+            <ImageDrawDialog
+              source={
+                currentDrawing(data).source && constructFileUrl(currentDrawing(data).source, workspaceId, viewId)
+              }
+              elements={currentDrawing(data).elements}
+              onClose={() => setAction(undefined)}
+              onSave={async (elements, file) => {
+                const { source } = currentDrawing(data);
+                const result = file ? await uploadFile?.(file) : source || '';
+
+                // The image may have been replaced or locked while uploading.
+                const live = writableImage(editor, blockId);
+
+                if (result === undefined || !live || (live.data.url || '') !== (dataUrl || ''))
+                  throw new Error('Not saved');
+                CustomEditor.setBlockData(editor, blockId, {
+                  url: result,
+                  image_type: ImageType.External,
+                  // A picture with every mark removed is the plain original again.
+                  drawing: file || !source ? { source, result, elements } : null,
+                });
+                editor.flushLocalChanges();
+              }}
             />
           </Suspense>
         )}

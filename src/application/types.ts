@@ -162,6 +162,11 @@ export enum ImageType {
 }
 
 export interface ImageBlockData extends BlockData {
+  /**
+   * Excalidraw elements behind the image, so it can be edited again. `source` is the picture drawn over
+   * (absent for a drawing that started blank). Only current while `result` is still the block's url.
+   */
+  drawing?: { source?: string; result: string; elements: unknown[] } | null;
   name?: string;
   caption?: string;
   link?: string;

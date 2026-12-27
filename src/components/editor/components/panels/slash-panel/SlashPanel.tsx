@@ -48,6 +48,8 @@ import {
 import { applyYDoc } from '@/application/ydoc/apply';
 // import { ReactComponent as AIWriterIcon } from '@/assets/slash_menu_icon_ai_writer.svg';
 import { ReactComponent as EmojiIcon } from '@/assets/icons/add_emoji.svg';
+import { ReactComponent as DrawingIcon } from '@/assets/icons/edit.svg';
+import { requestDrawing } from '@/components/editor/components/blocks/image/image-drawing';
 import { ReactComponent as AddPageIcon } from '@/assets/icons/add_to_page.svg';
 import { ReactComponent as AskAIIcon } from '@/assets/icons/ai.svg';
 import { ReactComponent as TranscriptIcon } from '@/assets/icons/ai_meeting_transcript_tab.svg';
@@ -102,6 +104,7 @@ import { useMeetingEnabled } from '@/components/app/hooks/useMeetingEnabled';
 import { useAIWriter } from '@/components/chat';
 import { SearchInput } from '@/components/chat/components/ui/search-input';
 import { usePopoverContext } from '@/components/editor/components/block-popover/BlockPopoverContext';
+import { GROVE_MEETINGS_ENABLED } from '@/application/integrations/meeting-start';
 import { initializeMeetingSections } from '@/components/editor/components/blocks/ai-meeting/ai-meeting.import';
 import { useAnchoredViewPrompt } from '@/components/feature-prompts/anchored-view-prompt';
 import { DEFAULT_CALLOUT_DATA } from '@/components/editor/components/blocks/callout/callout.utils';
@@ -120,6 +123,7 @@ import { captureBlockCreationTarget, captureExistingDatabaseBlock } from '@/comp
 import { insertDatabaseBlockWithLoading } from '@/components/editor/utils/loading-database-block';
 import { insertInlineEquation } from '@/components/editor/utils/math-equation';
 import { notifyViewCreationError } from '@/components/error/notify-view-creation-error';
+import { useInlineCommentComposeOptional } from '@/components/inline-comment/InlineCommentContext';
 import { Button as OutlineButton } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -127,6 +131,7 @@ import { Log } from '@/utils/log';
 import { isLimitedDatabaseViewLayout } from '@/utils/subscription';
 import { getCharacters } from '@/utils/word';
 
+import { getBlockCommandOptions, isInsideColumns } from './block-commands';
 import { getDatabaseBlockTypeForLayout } from './database-layout';
 import {
   filterLinkedDatabaseTree,
@@ -142,7 +147,7 @@ import {
   SlashMenuOptionBase,
 } from './slash-menu-options';
 
-interface SlashMenuOption extends SlashMenuOptionBase {
+export interface SlashMenuOption extends SlashMenuOptionBase {
   creationLayout?: ViewLayout;
   icon: ReactNode;
   onClick?: () => void;
@@ -511,7 +516,8 @@ export function SlashPanel({
           BlockType.EquationBlock,
           BlockType.VideoBlock,
           BlockType.PDFBlock,
-        ].includes(type)
+        ].includes(type) &&
+        !(data as ImageBlockData).drawing
       ) {
         openPopover(newBlockId, type);
       }
@@ -642,6 +648,8 @@ export function SlashPanel({
 
   const { askAIAnything, continueWriting } = useAIWriter();
   const aiEnabled = useAIEnabled();
+  const inlineComments = useInlineCommentComposeOptional();
+  const { canComment } = editorContext;
   const meetingEnabled = useMeetingEnabled();
 
   const loadDatabasesForPicker = useCallback(async (layout: ViewLayout) => {
@@ -966,6 +974,9 @@ export function SlashPanel({
         defaultValue: 'Advanced blocks',
       }),
       [SlashMenuGroupKey.Inline]: t('document.slashMenu.group.inline', { defaultValue: 'Inline' }),
+      [SlashMenuGroupKey.Actions]: t('document.slashMenu.group.actions', { defaultValue: 'Actions' }),
+      [SlashMenuGroupKey.TurnInto]: t('document.plugins.optionAction.turnInto', { defaultValue: 'Turn into' }),
+      [SlashMenuGroupKey.Color]: t('document.slashMenu.group.color', { defaultValue: 'Color' }),
     }),
     [t]
   );
@@ -975,7 +986,7 @@ export function SlashPanel({
     const isInsideAIMeeting = getIsInsideAIMeeting();
 
     const allOptions: SlashMenuOption[] = [
-      ...(aiEnabled
+      ...(aiEnabled || GROVE_MEETINGS_ENABLED
         ? [
             {
               label: t('document.aiMeeting.import.title'),
@@ -1078,6 +1089,22 @@ export function SlashPanel({
             url: '',
             align: AlignType.Center,
           } as ImageBlockData);
+        },
+      },
+      {
+        label: t('web.imageBlock.drawing.name'),
+        key: 'drawing',
+        icon: <DrawingIcon />,
+        group: SlashMenuGroupKey.Media,
+        keywords: ['drawing', 'draw', 'sketch', 'excalidraw', 'whiteboard', 'diagram'],
+        onClick: () => {
+          const id = turnInto(BlockType.ImageBlock, {
+            url: '',
+            align: AlignType.Center,
+            drawing: { result: '', elements: [] },
+          } as ImageBlockData);
+
+          if (id) requestDrawing(id);
         },
       },
       {
@@ -1971,7 +1998,18 @@ export function SlashPanel({
       },
     ];
 
+    allOptions.push(
+      ...getBlockCommandOptions({
+        t,
+        editor,
+        editorContext,
+        openPanel,
+        startComment: inlineComments?.active && canComment ? inlineComments.startComment : undefined,
+      })
+    );
+
     return filterSlashMenuOptions(allOptions, {
+      isInsideColumns: isInsideColumns(editor),
       searchText,
       isInsideSimpleTableCell,
       isInsideAIMeeting,
@@ -2000,6 +2038,8 @@ export function SlashPanel({
     getIsInsideSimpleTableCell,
     templateDraft,
     canCreateDashboard,
+    canComment,
+    inlineComments,
   ]);
 
   const optionGroups = useMemo(() => groupSlashMenuOptions(options), [options]);
@@ -2051,7 +2091,12 @@ export function SlashPanel({
     if (!open) return;
 
     const query = searchText?.trim().toLowerCase();
-    const exact = query ? orderedOptions.find((option) => option.exactQuery === query) : undefined;
+    // A command typed in full, such as "red", wins over options that merely contain it ("Numbered list").
+    const exact = query
+      ? orderedOptions.find(
+          (option) => option.exactQuery === query || (option.searchOnly && option.aliases?.includes(query))
+        )
+      : undefined;
 
     setSelectedOption((current) => {
       if (exact) return exact.key;

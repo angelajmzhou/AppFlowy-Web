@@ -4,6 +4,7 @@ import alignCenter from '@/assets/icons/align_center.svg';
 import alignLeft from '@/assets/icons/align_left.svg';
 import alignRight from '@/assets/icons/align_right.svg';
 import { ReactComponent as CheckIcon } from '@/assets/icons/check.svg';
+import draw from '@/assets/icons/edit.svg';
 import ai from '@/assets/icons/image-block/ai.svg';
 import align from '@/assets/icons/image-block/align.svg';
 import caption from '@/assets/icons/image-block/caption.svg';
@@ -32,6 +33,7 @@ const icons = {
   copy,
   delete: deleteIcon,
   download,
+  draw,
   duplicate,
   fullscreen,
   image,
