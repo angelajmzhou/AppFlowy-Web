@@ -51,3 +51,6 @@ __pycache__/
 
 # The mention replay report (scripts/mention-eval/run-eval.mjs --report)
 mention-eval-report.json
+
+# Built client that nginx serves
+dist-workspace/

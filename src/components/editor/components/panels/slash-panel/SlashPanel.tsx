@@ -1,5 +1,3 @@
-import { TemplateParentContext } from '@/components/database/components/template/TemplateParentContext';
-import { FOLDER_LAYOUTS } from '@/application/database-yjs/creation/row-template-graph-data';
 import { autoUpdate } from '@floating-ui/react';
 import { Button } from '@mui/material';
 import { PopoverOrigin } from '@mui/material/Popover/Popover';
@@ -11,8 +9,10 @@ import { ReactEditor, useSlateStatic } from 'slate-react';
 
 import { isDatabaseBlockType } from '@/application/database-block';
 import { createLinkedDefaultDatabaseView } from '@/application/database-yjs/creation/create-linked-default-view';
+import { FOLDER_LAYOUTS } from '@/application/database-yjs/creation/row-template-graph-data';
 import { createDatabaseDashboardPageViaGrid } from '@/application/database-yjs/dashboard-page';
 import { createLinkedDatabaseViewForLayout } from '@/application/database-yjs/linked-view-creation';
+import { GROVE_MEETINGS_ENABLED } from '@/application/integrations/meeting-start';
 import { getWorkspaceDatabaseCatalog } from '@/application/services/domains/view';
 import { YjsEditor } from '@/application/slate-yjs';
 import { CustomEditor } from '@/application/slate-yjs/command';
@@ -36,6 +36,7 @@ import {
   GoogleDriveBlockData,
   HeadingBlockData,
   ImageBlockData,
+  SubpageNodeData,
   LinkPreviewBlockData,
   LinkPreviewType,
   ToggleListBlockData,
@@ -48,14 +49,13 @@ import {
 import { applyYDoc } from '@/application/ydoc/apply';
 // import { ReactComponent as AIWriterIcon } from '@/assets/slash_menu_icon_ai_writer.svg';
 import { ReactComponent as EmojiIcon } from '@/assets/icons/add_emoji.svg';
-import { ReactComponent as DrawingIcon } from '@/assets/icons/edit.svg';
-import { requestDrawing } from '@/components/editor/components/blocks/image/image-drawing';
 import { ReactComponent as AddPageIcon } from '@/assets/icons/add_to_page.svg';
 import { ReactComponent as AskAIIcon } from '@/assets/icons/ai.svg';
 import { ReactComponent as TranscriptIcon } from '@/assets/icons/ai_meeting_transcript_tab.svg';
 import { ReactComponent as AudioIcon } from '@/assets/icons/audio.svg';
 import { ReactComponent as BoardIcon } from '@/assets/icons/board.svg';
 import { ReactComponent as BookmarkIcon } from '@/assets/icons/bookmark/bookmark.svg';
+import { ReactComponent as BreadcrumbIcon } from '@/assets/icons/breadcrumbs.svg';
 import { ReactComponent as BulletedListIcon } from '@/assets/icons/bulleted_list.svg';
 import { ReactComponent as CalendarIcon } from '@/assets/icons/calendar.svg';
 import { ReactComponent as CalloutIcon } from '@/assets/icons/callout.svg';
@@ -63,9 +63,9 @@ import { ReactComponent as ChartIcon } from '@/assets/icons/chart.svg';
 import { ReactComponent as ContinueWritingIcon } from '@/assets/icons/continue_writing.svg';
 import { ReactComponent as DashboardIcon } from '@/assets/icons/dashboard.svg';
 import { ReactComponent as DateIcon } from '@/assets/icons/date.svg';
-import { ReactComponent as BreadcrumbIcon } from '@/assets/icons/breadcrumbs.svg';
 import { ReactComponent as DividerIcon } from '@/assets/icons/divider.svg';
 import { ReactComponent as OutlineIcon } from '@/assets/icons/doc.svg';
+import { ReactComponent as DrawingIcon } from '@/assets/icons/edit.svg';
 import { ReactComponent as FeedIcon } from '@/assets/icons/feed.svg';
 import { ReactComponent as FileIcon } from '@/assets/icons/file.svg';
 import { ReactComponent as FormulaIcon } from '@/assets/icons/formula.svg';
@@ -103,16 +103,16 @@ import { useDatabaseViewCreation } from '@/components/app/hooks/useDatabaseViewC
 import { useMeetingEnabled } from '@/components/app/hooks/useMeetingEnabled';
 import { useAIWriter } from '@/components/chat';
 import { SearchInput } from '@/components/chat/components/ui/search-input';
+import { TemplateParentContext } from '@/components/database/components/template/TemplateParentContext';
 import { usePopoverContext } from '@/components/editor/components/block-popover/BlockPopoverContext';
-import { GROVE_MEETINGS_ENABLED } from '@/application/integrations/meeting-start';
 import { initializeMeetingSections } from '@/components/editor/components/blocks/ai-meeting/ai-meeting.import';
-import { useAnchoredViewPrompt } from '@/components/feature-prompts/anchored-view-prompt';
 import { DEFAULT_CALLOUT_DATA } from '@/components/editor/components/blocks/callout/callout.utils';
 import { DEFAULT_MERMAID_CODE } from '@/components/editor/components/blocks/code/constants';
 import {
   createDatabaseNodeData,
   createLoadingDatabaseNodeData,
 } from '@/components/editor/components/blocks/database/utils/databaseBlockUtils';
+import { requestDrawing } from '@/components/editor/components/blocks/image/image-drawing';
 import FormulaPopover from '@/components/editor/components/leaf/formula/FormulaPopover';
 import { usePanelContext } from '@/components/editor/components/panels/Panels.hooks';
 import { PanelType } from '@/components/editor/components/panels/PanelsContext';
@@ -123,6 +123,7 @@ import { captureBlockCreationTarget, captureExistingDatabaseBlock } from '@/comp
 import { insertDatabaseBlockWithLoading } from '@/components/editor/utils/loading-database-block';
 import { insertInlineEquation } from '@/components/editor/utils/math-equation';
 import { notifyViewCreationError } from '@/components/error/notify-view-creation-error';
+import { useAnchoredViewPrompt } from '@/components/feature-prompts/anchored-view-prompt';
 import { useInlineCommentComposeOptional } from '@/components/inline-comment/InlineCommentContext';
 import { Button as OutlineButton } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -1267,6 +1268,26 @@ export function SlashPanel({
           } catch (error) {
             notify.error(t('document.plugins.subPage.errors.failedCreatePage'));
           }
+        },
+      },
+      {
+        label: t('web.syncedBlock.label'),
+        key: 'synced',
+        icon: <DocumentIcon />,
+        group: SlashMenuGroupKey.BasicBlocks,
+        keywords: ['synced', 'sync', 'synced block', 'transclude', 'embed page', 'reuse'],
+        onClick: () => {
+          const target = getBlockEntry(editor)?.[0].blockId;
+
+          if (!target || !editorContext.addPage) return;
+          void editorContext
+            .addPage(editorContext.viewId, { layout: ViewLayout.Document, name: t('web.syncedBlock.label') })
+            .then(({ view_id }) => {
+              // A linked page rather than a sub page: deleting one copy must not delete the shared content.
+              if (!editor.readOnly && turnInto(BlockType.LinkedPageBlock, { view_id, synced: true } as SubpageNodeData, target))
+                editorContext.openPageModal?.(view_id);
+            })
+            .catch(() => notify.error(t('document.plugins.subPage.errors.failedCreatePage')));
         },
       },
       {

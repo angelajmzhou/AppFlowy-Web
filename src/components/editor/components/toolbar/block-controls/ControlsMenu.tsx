@@ -15,7 +15,7 @@ import { getView } from '@/application/services/js-services/http/view-api';
 import { YjsEditor } from '@/application/slate-yjs';
 import { CustomEditor } from '@/application/slate-yjs/command';
 import { findSlateEntryByBlockId } from '@/application/slate-yjs/utils/editor';
-import { BlockType, DatabaseViewLayout, View, ViewLayout } from '@/application/types';
+import { BlockType, SubpageNodeData, DatabaseViewLayout, View, ViewLayout } from '@/application/types';
 import { getDatabaseIdFromExtra } from '@/application/view-utils';
 import { ReactComponent as DeleteIcon } from '@/assets/icons/delete.svg';
 import { ReactComponent as DuplicateIcon } from '@/assets/icons/duplicate.svg';
@@ -66,6 +66,7 @@ import {
 } from '@/components/editor/utils/block-creation-target';
 import { copyBlockLink } from '@/components/editor/utils/copy-block-link';
 import { notifyViewCreationError } from '@/components/error/notify-view-creation-error';
+import { useAnchoredViewPrompt } from '@/components/feature-prompts/anchored-view-prompt';
 import { getErrorMessage } from '@/utils/errors';
 
 import { BlockTurnInto } from './BlockTurnInto';
@@ -81,7 +82,6 @@ import {
   loadDatabaseDuplicateSourceViews,
 } from './databaseDuplicateUtils';
 import { duplicateBlockSelection, finalizeDuplicatedBlockData } from './duplicateBlockSelection';
-import { useAnchoredViewPrompt } from '@/components/feature-prompts/anchored-view-prompt';
 import { useBlockMenuNode } from './useBlockMenuNode';
 
 function getViewNoCache(workspaceId: string, viewId: string, depth: number = 1): Promise<View> {
@@ -968,6 +968,21 @@ function ControlsMenu({
             <Divider className='my-2' />
             <Color node={node} onSelectColor={onClose} />
           </>
+        )}
+
+        {isPageBlock && onlySingleBlockSelected && node && !editor.readOnly && (
+          <Button
+            color='inherit'
+            className='w-full justify-start'
+            onClick={() => {
+              CustomEditor.setBlockData(editor, node.blockId, {
+                synced: !(node.data as SubpageNodeData).synced,
+              });
+              onClose();
+            }}
+          >
+            {t((node.data as SubpageNodeData).synced ? 'web.syncedBlock.asLink' : 'web.syncedBlock.showContent')}
+          </Button>
         )}
 
         {node?.type === BlockType.OutlineBlock && onlySingleBlockSelected && (

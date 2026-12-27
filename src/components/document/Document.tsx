@@ -16,6 +16,7 @@ import { getUserIconUrl } from '@/application/user-metadata';
 import EditorSkeleton from '@/components/_shared/skeleton/EditorSkeleton';
 import { useAppAwareness } from '@/components/app/app.hooks';
 import { useCurrentUserWorkspaceAvatar } from '@/components/app/useWorkspaceMemberProfile';
+import Backlinks from '@/components/document/Backlinks';
 import { Editor } from '@/components/editor';
 import { useCurrentUser } from '@/components/main/app.hooks';
 import ViewMetaPreview from '@/components/view-meta/ViewMetaPreview';
@@ -187,6 +188,11 @@ export const Document = (props: DocumentProps) => {
           />
         </div>
       </Suspense>
+      {!isTemplateThumb && props.navigateToView && (
+        <div className='w-full px-6 sm:px-24' style={{ maxWidth: maxWidth ?? undefined }}>
+          <Backlinks viewId={viewMeta.viewId} onOpen={(id) => void props.navigateToView?.(id)} />
+        </div>
+      )}
     </div>
   );
 };

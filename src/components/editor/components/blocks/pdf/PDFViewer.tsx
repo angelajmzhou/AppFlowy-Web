@@ -66,6 +66,10 @@ export default function PDFViewer({
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [extracting, setExtracting] = useState(false);
   const [assistant, setAssistant] = useState<{ text: string; mode: PDFAIMode; id: number }>();
+  const highlighting = {
+    highlights: node.data.highlights ?? [],
+    onChange: readOnly ? undefined : (highlights: PDFNode['data']['highlights']) => onChange({ highlights }),
+  };
   const size = pdfSize(node.data);
   const [draftSize, setDraftSize] = useState<typeof size>();
   const displayedSize = draftSize || size;
@@ -277,7 +281,7 @@ export default function PDFViewer({
             )}
           </form>
         )}
-        {state.status === 'ready' && !fullscreen && <PDFPages document={state.document} />}
+        {state.status === 'ready' && !fullscreen && <PDFPages document={state.document} highlighting={highlighting} />}
         <PDFToolbar
           ready={state.status === 'ready'}
           readOnly={readOnly}
@@ -394,7 +398,7 @@ export default function PDFViewer({
           showCloseButton={false}
         >
           <DialogTitle className='sr-only'>{name}</DialogTitle>
-          {state.status === 'ready' && <PDFPages document={state.document} zoom={zoom} />}
+          {state.status === 'ready' && <PDFPages document={state.document} zoom={zoom} highlighting={highlighting} />}
           <div className='absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-lg bg-black/80 p-2 text-white'>
             <button
               className='h-7 w-7'

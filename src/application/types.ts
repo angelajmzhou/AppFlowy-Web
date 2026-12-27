@@ -281,7 +281,19 @@ export interface AIMeetingSpeakerBlockData extends BlockData {
   end_timestamp?: number;
 }
 
+export interface PDFHighlight {
+  id: string;
+  /** 1-based. */
+  page: number;
+  color: string;
+  /** [left, top, width, height] as fractions of the page. */
+  rects: [number, number, number, number][];
+  text?: string;
+  note?: string;
+}
+
 export interface PDFBlockData extends BlockData {
+  highlights?: PDFHighlight[];
   name?: string;
   uploaded_at?: number;
   url?: string;
@@ -370,6 +382,8 @@ export interface DatabaseNodeData extends BlockData {
 
 export interface SubpageNodeData extends BlockData {
   view_id: string;
+  /** Show the page's content in place of a link to it. */
+  synced?: boolean;
 }
 
 export interface ColumnNodeData extends BlockData {

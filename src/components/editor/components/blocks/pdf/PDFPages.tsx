@@ -2,12 +2,26 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { toPageRects } from './pdf-highlights';
+import { PDFHighlighting, PDFPageHighlights } from './PDFHighlights';
+
 import type { PDFDocumentProxy, RenderTask, TextLayer } from 'pdfjs-dist';
 import './pdf-text-layer.css';
 
 type Link = { href: string; left: number; top: number; width: number; height: number };
 
-function PDFPage({ document, number, width }: { document: PDFDocumentProxy; number: number; width: number }) {
+function PDFPage({
+  document,
+  number,
+  width,
+  highlighting,
+}: {
+  document: PDFDocumentProxy;
+  number: number;
+  width: number;
+  highlighting?: PDFHighlighting;
+}) {
+  const [pending, setPending] = useState<{ rects: ReturnType<typeof toPageRects>; text: string }>();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(width * 1.414);
@@ -82,9 +96,37 @@ function PDFPage({ document, number, width }: { document: PDFDocumentProxy; numb
   }, [document, number, width]);
 
   return (
-    <div className='pdf-page relative bg-white' style={{ width, height }} data-page-number={number}>
+    <div
+      className='pdf-page relative bg-white'
+      style={{ width, height }}
+      data-page-number={number}
+      onPointerUp={(event) => {
+        const selection = window.getSelection();
+        const host = textRef.current;
+
+        if (!highlighting?.onChange || !host) return;
+        if (!selection || selection.isCollapsed || !host.contains(selection.anchorNode)) return setPending(undefined);
+        const rects = toPageRects(
+          selection.getRangeAt(0).getClientRects(),
+          event.currentTarget.getBoundingClientRect()
+        );
+
+        setPending(rects.length ? { rects, text: selection.toString().slice(0, 500) } : undefined);
+      }}
+    >
       <canvas ref={canvasRef} style={{ width, height }} aria-label={t('document.plugins.pdf.pageNumber', { number })} />
       <div ref={textRef} className='textLayer' />
+      {highlighting && (
+        <PDFPageHighlights
+          {...highlighting}
+          page={number}
+          pending={pending}
+          onPendingDone={() => {
+            setPending(undefined);
+            window.getSelection()?.removeAllRanges();
+          }}
+        />
+      )}
       {links.map((link, index) => (
         <a
           key={index}
@@ -105,7 +147,15 @@ function PDFPage({ document, number, width }: { document: PDFDocumentProxy; numb
   );
 }
 
-export function PDFPages({ document, zoom = 1 }: { document: PDFDocumentProxy; zoom?: number }) {
+export function PDFPages({
+  document,
+  zoom = 1,
+  highlighting,
+}: {
+  document: PDFDocumentProxy;
+  zoom?: number;
+  highlighting?: PDFHighlighting;
+}) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(0);
   const width = Math.max(120, containerWidth * zoom);
@@ -147,7 +197,7 @@ export function PDFPages({ document, zoom = 1 }: { document: PDFDocumentProxy; z
               className='absolute left-0 top-0'
               style={{ transform: `translateY(${item.start}px)` }}
             >
-              <PDFPage document={document} number={item.index + 1} width={width} />
+              <PDFPage document={document} number={item.index + 1} width={width} highlighting={highlighting} />
             </div>
           ))}
       </div>
