@@ -11,7 +11,7 @@ import { ErrorType } from '@/application/utils/error-utils';
 import { useOutlineDrawer } from '@/components/_shared/outline/outline.hooks';
 import { AFScroller } from '@/components/_shared/scroller';
 import { useAIChatContextOptional } from '@/components/ai-chat/AIChatProvider';
-import { useAppViewId, useOpenModalViewId, useViewErrorStatus } from '@/components/app/app.hooks';
+import { useAppView, useAppViewId, useOpenModalViewId, useViewErrorStatus } from '@/components/app/app.hooks';
 import { ClientCompatibilityBanner } from '@/components/app/compatibility/ClientCompatibilityBanner';
 import { AppNavigationContext, PAGE_PREVIEW_WIDTH } from '@/components/app/contexts/AppNavigationContext';
 import { ConnectBanner } from '@/components/app/ConnectBanner';
@@ -27,9 +27,10 @@ import SomethingError from '@/components/error/SomethingError';
 import { INLINE_COMMENT_DRAWER_WIDTH, useInlineCommentPanel } from '@/components/inline-comment/InlineCommentContext';
 import { InlineCommentSidebar } from '@/components/inline-comment/InlineCommentSidebar';
 
+const DAILYS_VIEW_ID = '9a6f79c6-1af9-4fcc-b2a4-67e0d8fd91c7';
+
 function MainLayoutContent() {
   const {hash} = useLocation();
-  const tool = hash.startsWith('#grove/') ? hash.slice(7) : '';
   const { drawerOpened, drawerWidth, setDrawerWidth, toggleOpenDrawer } = useOutlineDrawer();
   const aiChatContext = useAIChatContextOptional();
   const chatViewDrawerOpen = aiChatContext?.drawerOpen ?? false;
@@ -41,6 +42,10 @@ function MainLayoutContent() {
 
   const openPageModalViewId = useOpenModalViewId();
   const viewId = useAppViewId();
+  const view = useAppView(viewId);
+  // A page in the Dailys folder shows that day's plan; #notes shows the page itself.
+  const day = view?.parent_view_id === DAILYS_VIEW_ID && /^\d{4}-\d{2}-\d{2}$/.test(view.name) ? view.name : '';
+  const tool = hash.startsWith('#grove/') ? hash.slice(7) : day && hash !== '#notes' ? 'day/' + day : '';
   const { notFound, deleted, noAccess } = useViewErrorStatus();
   const { t } = useTranslation();
 
