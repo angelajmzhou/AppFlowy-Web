@@ -43,7 +43,7 @@ it('only offers visible browse rows and includes real spaces as destinations', (
     getMoveDestinations([general], excluded, new Set(expanded), '', 'Untitled').map(({ view }) => view.view_id);
 
   expect(browse([])).toEqual(['general']);
-  expect(browse(['general', 'general/projects'])).toEqual(['general', 'projects', 'first']);
+  expect(browse(['general', 'general/projects'])).toEqual(['general', 'projects', 'first', 'grid']);
   expect(browse(['general/projects'])).toEqual(['general']);
 });
 

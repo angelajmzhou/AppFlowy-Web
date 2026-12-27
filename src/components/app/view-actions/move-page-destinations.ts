@@ -1,5 +1,7 @@
 import { View, ViewLayout } from '@/application/types';
 
+import { isDatabaseView } from './row-destinations';
+
 interface MoveDestination {
   key: string;
   view: View;
@@ -35,7 +37,9 @@ export function getMoveDestinations(
 ): MoveDestination[] {
   const rows: MoveDestination[] = [];
   const matchingIds = new Set<string>();
-  const isDestinationBranch = (view: View) => !excluded.has(view.view_id) && view.layout === ViewLayout.Document;
+  // Databases are listed to reach their entries; only pages and entries can be picked.
+  const isDestinationBranch = (view: View) =>
+    !excluded.has(view.view_id) && (view.layout === ViewLayout.Document || isDatabaseView(view));
   const visit = (views: View[], depth: number, parentPath: string, parentKey: string) => {
     for (const view of views) {
       if (!isDestinationBranch(view)) continue;
@@ -44,9 +48,18 @@ export function getMoveDestinations(
       const key = parentKey ? `${parentKey}/${id}` : id;
       const name = view.name?.trim() || untitled;
       const children = view.children ?? [];
-      const canExpand = !query && (children.length ? children.some(isDestinationBranch) : view.has_children === true);
+      const canExpand =
+        !query &&
+        (isDatabaseView(view) || (children.length ? children.some(isDestinationBranch) : view.has_children === true));
 
-      if (!query || (!view.extra?.is_hidden_space && !matchingIds.has(id) && name.toLowerCase().includes(query))) {
+      // A search lists matching entries separately, so database titles are not results.
+      if (
+        !query ||
+        (!isDatabaseView(view) &&
+          !view.extra?.is_hidden_space &&
+          !matchingIds.has(id) &&
+          name.toLowerCase().includes(query))
+      ) {
         if (query) matchingIds.add(id);
         rows.push({ key, view, name, parentPath, depth, canExpand });
       }

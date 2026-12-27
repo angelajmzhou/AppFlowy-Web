@@ -5,6 +5,7 @@ import { UIVariant } from '@/application/types';
 import { PublishRowSubDocument } from '@/components/publish/PublishRowSubDocument';
 
 import { DatabaseRowSubDocument } from './DatabaseRowSubDocument';
+import { RowSubpages } from './RowSubpages';
 
 import type { EditorContentPadding } from '@/components/editor/EditorContext';
 import type { RegisterPendingRowDocumentMetaFlush } from './DatabaseRowSubDocument';
@@ -33,15 +34,23 @@ export const RowSubDocument = memo(({ rowId, contentPadding, onRegisterPendingMe
   }
 
   if (!showLiveDocument && liveRowId !== rowId) {
-    return <PublishRowSubDocument rowId={rowId} contentPadding={contentPadding} />;
+    return (
+      <>
+        {context.variant !== UIVariant.Publish && <RowSubpages rowId={rowId} contentPadding={contentPadding} />}
+        <PublishRowSubDocument rowId={rowId} contentPadding={contentPadding} />
+      </>
+    );
   }
 
   return (
-    <DatabaseRowSubDocument
-      rowId={rowId}
-      contentPadding={contentPadding}
-      onRegisterPendingMetaFlush={onRegisterPendingMetaFlush}
-    />
+    <>
+      <RowSubpages rowId={rowId} contentPadding={contentPadding} />
+      <DatabaseRowSubDocument
+        rowId={rowId}
+        contentPadding={contentPadding}
+        onRegisterPendingMetaFlush={onRegisterPendingMetaFlush}
+      />
+    </>
   );
 });
 
