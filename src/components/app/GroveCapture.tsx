@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-type Task = { title: string; due: string; minutes: number | null };
+type Task = { title: string; due: string; minutes: number | null; repeat?: string };
+
+const repeats: Record<string, string> = {
+  day: 'every day',
+  weekday: 'every weekday',
+  week: 'every week',
+  '2weeks': 'every 2 weeks',
+  month: 'every month',
+};
 
 async function capture(text: string, preview: boolean): Promise<Task> {
   const response = await fetch('/api/capture', {
@@ -25,6 +33,7 @@ const describe = (task: Task) =>
           timeZone: 'UTC',
         }),
     task.minutes && task.minutes + ' min',
+    task.repeat && 'repeats ' + repeats[task.repeat],
   ]
     .filter(Boolean)
     .join(' · ');
